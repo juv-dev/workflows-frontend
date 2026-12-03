@@ -1,0 +1,45 @@
+language: en-US
+early_access: false
+enable_free_tier: true
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  review_status: true
+  commit_status: true
+  fail_commit_status: false
+  collapse_walkthrough: true
+  changed_files_summary: true
+  sequence_diagrams: false
+  estimate_code_review_effort: true
+  poem: false
+  auto_apply_labels: false
+  auto_assign_reviewers: false
+  path_filters:
+    - "!**/pnpm-lock.yaml"
+    - "!**/*.lock"
+    - "!**/dist/**"
+    - "!**/coverage/**"
+    - "!**/*.pdf"
+    - "!**/.env"
+    - "!**/.env.*"
+    - "!**/*.pem"
+    - "!**/*.key"
+  path_instructions:
+    - path: ".github/workflows/*.yml"
+      instructions: >-
+        Review GitHub Actions permissions and trust boundaries. Require the minimum
+        job and token permissions. Flag credentials exposed in logs or scripts, unsafe
+        interpolation of untrusted input, and unpinned third-party actions. Reusable
+        workflows must keep the caller-supplied commands opaque and enforce failures.
+    - path: ".github/actions/**/action.yml"
+      instructions: >-
+        Composite actions must fail loudly on errors, avoid interpolating inputs
+        directly into shell scripts, and keep a single responsibility.
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+chat:
+  auto_reply: true
