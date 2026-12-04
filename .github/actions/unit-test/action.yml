@@ -102,7 +102,7 @@ runs:
           const pull_number = context.payload.pull_request.number;
           const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
           const body = pr.body || '';
-          const pattern = /^## Testing[ \t]*\r?\n[\s\S]*?(?=\r?\n#{1,2}[ \t]|(?![\s\S]))/m;
+          const pattern = /^## Testing[ \t]*(?=\r?\n|(?![\s\S]))[\s\S]*?(?=\r?\n#{1,2}[ \t]|(?![\s\S]))/m;
           const next = pattern.test(body)
             ? body.replace(pattern, section)
             : (body ? `${body}\n\n${section}` : section);
