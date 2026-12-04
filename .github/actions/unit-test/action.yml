@@ -74,8 +74,7 @@ runs:
         retention-days: 7
 
     - name: Update PR description with the Testing table
-      if: always() && github.event_name == 'pull_request'
-      continue-on-error: true
+      if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
       uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
       with:
         github-token: ${{ inputs.github-token }}
@@ -84,7 +83,11 @@ runs:
           const path = 'coverage/coverage-summary.json';
           if (!fs.existsSync(path)) return;
           const t = JSON.parse(fs.readFileSync(path, 'utf8')).total;
-          const row = (label, m) => `| ${label} | ${m.pct}% (${m.covered}/${m.total}) |`;
+          const num = (v) => {
+            if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error('Invalid coverage value in ' + path);
+            return v;
+          };
+          const row = (label, m) => `| ${label} | ${num(m.pct)}% (${num(m.covered)}/${num(m.total)}) |`;
           const section = [
             '## Testing',
             '',
@@ -99,7 +102,7 @@ runs:
           const pull_number = context.payload.pull_request.number;
           const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
           const body = pr.body || '';
-          const pattern = /## Testing\n[\s\S]*?(?=\n## |$)/;
+          const pattern = /^## Testing[ \t]*\r?\n[\s\S]*?(?=\r?\n#{1,2}[ \t]|(?![\s\S]))/m;
           const next = pattern.test(body)
             ? body.replace(pattern, section)
             : (body ? `${body}\n\n${section}` : section);

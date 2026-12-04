@@ -38,7 +38,7 @@ supply-chain       ─┘
 - `vulnerability-scan`: Fluid Attacks SAST, OSV-Scanner, TruffleHog and license compliance.
 - `supply-chain`: `pnpm audit` and `.npmrc` / `pnpm-workspace.yaml` hardening checks.
 - `load-values`: installs dependencies, reads `package.json` values and checks that the PR adds no AI assistant files.
-- `unit-test`: runs `test:coverage`, enforces the coverage threshold and writes the `## Testing` table in the PR description.
+- `unit-test`: runs `test:coverage`, enforces the coverage threshold and writes the `## Testing` table in the PR description (skipped for pull requests from forks, whose token is read-only).
 - `validate-tag`: fails when the `package.json` version already has a tag.
 
 The scheduled run executes only the two scans, so new vulnerabilities in `main` still surface without opening pull requests.

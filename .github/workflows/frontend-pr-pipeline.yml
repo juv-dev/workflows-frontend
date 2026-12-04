@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pr-pipeline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   vulnerability-scan:
     name: vulnerability-scan
@@ -36,6 +40,9 @@ jobs:
       version: ${{ steps.values.outputs.version }}
       name: ${{ steps.values.outputs.name }}
     steps:
+      - name: Check no AI artifacts
+        uses: juv-dev/workflows-frontend/.github/actions/no-ai-artifacts@main
+
       - uses: juv-dev/workflows-frontend/.github/actions/load-values@main
         id: values
 
