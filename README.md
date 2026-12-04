@@ -4,6 +4,8 @@ Reusable GitHub Actions workflows and composite actions for frontend PR pipeline
 
 ## Usage
 
+Every repository calls one reusable workflow. The whole PR flow lives here, so a change is made once.
+
 ```yaml
 # .github/workflows/pull_request.yml
 name: Workflow PR
@@ -11,67 +13,41 @@ name: Workflow PR
 on:
   pull_request:
     branches: [main]
+  schedule:
+    - cron: '0 8 * * 1'
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+  pull-requests: write
 
 jobs:
-  vulnerability-scan:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-      security-events: write
-    steps:
-      - uses: juv-dev/workflows-frontend/.github/actions/vulnerability-scan@main
-
-  supply-chain:
-    needs: vulnerability-scan
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: juv-dev/workflows-frontend/.github/actions/supply-chain@main
-
-  load-values:
-    needs: supply-chain
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      version: ${{ steps.values.outputs.version }}
-      name: ${{ steps.values.outputs.name }}
-    steps:
-      - uses: juv-dev/workflows-frontend/.github/actions/load-values@main
-        id: values
-
-  unit-test:
-    needs: load-values
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: juv-dev/workflows-frontend/.github/actions/unit-test@main
-
-  code-quality:
-    needs: unit-test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: juv-dev/workflows-frontend/.github/actions/code-quality@main
-
-  validate-tag:
-    needs: code-quality
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: juv-dev/workflows-frontend/.github/actions/validate-tag@main
+  PR:
+    uses: juv-dev/workflows-frontend/.github/workflows/frontend-pr-pipeline.yml@main
 ```
+
+Stages run in this order; a failure stops the next stage:
+
+```
+vulnerability-scan ─┐
+                    ├─▶ load-values ─▶ unit-test ─▶ validate-tag
+supply-chain       ─┘
+```
+
+- `vulnerability-scan`: Fluid Attacks SAST, OSV-Scanner, TruffleHog and license compliance.
+- `supply-chain`: `pnpm audit` and `.npmrc` / `pnpm-workspace.yaml` hardening checks.
+- `load-values`: installs dependencies, reads `package.json` values and checks that the PR adds no AI assistant files.
+- `unit-test`: runs `test:coverage`, enforces the coverage threshold and writes the `## Testing` table in the PR description.
+- `validate-tag`: fails when the `package.json` version already has a tag.
+
+The scheduled run executes only the two scans, so new vulnerabilities in `main` still surface without opening pull requests.
 
 ## Composite actions (`.github/actions/`)
 
 | Action | Qué hace |
 |---|---|
-| `vulnerability-scan` | Bearer SAST, OSV-Scanner, TruffleHog (pin por SHA) y licencias, en cadena con fail-fast |
+| `vulnerability-scan` | Fluid Attacks SAST, OSV-Scanner, TruffleHog (pin por SHA) y licencias, en cadena con fail-fast |
 | `supply-chain` | `pnpm audit`, credenciales en `.npmrc`, flags de hardening en `pnpm-workspace.yaml` |
 | `load-values` | Expone `version`/`name` de `package.json` como outputs |
 | `unit-test` | Corre tests con cobertura y **falla si algún métrico baja del umbral** (`coverage-threshold`, default 80%) |
