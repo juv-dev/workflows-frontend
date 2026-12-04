@@ -1,0 +1,78 @@
+name: Workflow PR Pipeline
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-pipeline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  vulnerability-scan:
+    name: vulnerability-scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - uses: juv-dev/workflows-frontend/.github/actions/vulnerability-scan@main
+
+  supply-chain:
+    name: supply-chain
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: juv-dev/workflows-frontend/.github/actions/supply-chain@main
+
+  load-values:
+    name: load-values
+    if: github.event_name == 'pull_request'
+    needs: [vulnerability-scan, supply-chain]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.values.outputs.version }}
+      name: ${{ steps.values.outputs.name }}
+    steps:
+      - name: Check no AI artifacts
+        uses: juv-dev/workflows-frontend/.github/actions/no-ai-artifacts@main
+
+      - uses: juv-dev/workflows-frontend/.github/actions/load-values@main
+        id: values
+
+  unit-test:
+    name: unit-test
+    if: github.event_name == 'pull_request'
+    needs: load-values
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: juv-dev/workflows-frontend/.github/actions/unit-test@main
+
+  code-quality:
+    name: code-quality
+    if: github.event_name == 'pull_request'
+    needs: unit-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: juv-dev/workflows-frontend/.github/actions/code-quality@main
+
+  validate-tag:
+    name: validate-tag
+    if: github.event_name == 'pull_request'
+    needs: [unit-test, code-quality]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: juv-dev/workflows-frontend/.github/actions/validate-tag@main

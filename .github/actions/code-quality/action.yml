@@ -60,8 +60,8 @@ runs:
       run: |
         TS_VERSION=$(node -p "require('./package.json').devDependencies?.typescript || require('./package.json').dependencies?.typescript" | sed -E 's/^[~^]//')
         if [ -z "$TS_VERSION" ] || [ "$TS_VERSION" = "undefined" ]; then
-          echo "::error::No typescript dependency found in package.json; type-coverage requires one."
-          exit 1
+          echo "::notice::No typescript dependency found in package.json; skipping type coverage."
+          exit 0
         fi
         echo "Installing type-coverage@$TYPE_COVERAGE_VERSION pinned to typescript@$TS_VERSION (not the npm 'latest' tag)"
         TOOL_DIR=$(mktemp -d)

@@ -15,7 +15,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   unit-test:
@@ -67,34 +66,3 @@ jobs:
           name: coverage-report
           path: ${{ inputs.coverage-path }}
           retention-days: 7
-
-      - name: Coverage summary comment
-        if: always()
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
-        with:
-          script: |
-            const fs = require('fs');
-            let body = '## Test Results\n\n';
-            try {
-              const summary = JSON.parse(fs.readFileSync('coverage/coverage-summary.json', 'utf8'));
-              const t = summary.total;
-              body += '| Metric | Coverage |\n|--------|----------|\n';
-              body += `| Lines | ${t.lines.pct}% |\n`;
-              body += `| Functions | ${t.functions.pct}% |\n`;
-              body += `| Branches | ${t.branches.pct}% |\n`;
-              body += `| Statements | ${t.statements.pct}% |\n`;
-              body += `\nThreshold: **80%** on all metrics`;
-            } catch {
-              body += 'Coverage summary not available.';
-            }
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-            const existing = comments.find(c => c.body?.startsWith('## Test Results'));
-            if (existing) {
-              await github.rest.issues.updateComment({ owner: context.repo.owner, repo: context.repo.repo, comment_id: existing.id, body });
-            } else {
-              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body });
-            }
