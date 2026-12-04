@@ -31,7 +31,7 @@ Stages run in this order; a failure stops the next stage:
 
 ```
 vulnerability-scan ─┐
-                    ├─▶ load-values ─▶ unit-test ─▶ validate-tag
+                    ├─▶ load-values ─▶ unit-test ─▶ code-quality ─▶ validate-tag
 supply-chain       ─┘
 ```
 
@@ -39,6 +39,7 @@ supply-chain       ─┘
 - `supply-chain`: `pnpm audit` and `.npmrc` / `pnpm-workspace.yaml` hardening checks.
 - `load-values`: installs dependencies, reads `package.json` values and checks that the PR adds no AI assistant files.
 - `unit-test`: runs `test:coverage`, enforces the coverage threshold and writes the `## Testing` table in the PR description (skipped for pull requests from forks, whose token is read-only).
+- `code-quality`: duplicated code (jscpd), unused dependencies and exports (Knip) and type coverage. Type coverage is skipped when the repository has no TypeScript dependency.
 - `validate-tag`: fails when the `package.json` version already has a tag.
 
 The scheduled run executes only the two scans, so new vulnerabilities in `main` still surface without opening pull requests.

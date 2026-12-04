@@ -102,10 +102,41 @@ runs:
           const pull_number = context.payload.pull_request.number;
           const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
           const body = pr.body || '';
-          const pattern = /^## Testing[ \t]*(?=\r?\n|(?![\s\S]))[\s\S]*?(?=\r?\n#{1,2}[ \t]|(?![\s\S]))/m;
-          const next = pattern.test(body)
-            ? body.replace(pattern, section)
-            : (body ? `${body}\n\n${section}` : section);
+          const upsertTesting = (text, table) => {
+            const eol = text.includes('\r\n') ? '\r\n' : '\n';
+            const lines = text.split(/\r?\n/);
+            let fence = null;
+            let start = -1;
+            let end = lines.length;
+            for (let i = 0; i < lines.length; i++) {
+              const line = lines[i];
+              const open = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+              if (fence) {
+                const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+                if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
+                continue;
+              }
+              if (open) {
+                fence = open[1];
+                continue;
+              }
+              const heading = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/.exec(line);
+              if (!heading) continue;
+              const level = heading[1].length;
+              if (start < 0) {
+                if (level === 2 && (heading[2] || '').trim() === 'Testing') start = i;
+              } else if (level <= 2) {
+                end = i;
+                break;
+              }
+            }
+            if (start < 0) return text ? `${text}${eol}${eol}${table.join(eol)}` : table.join(eol);
+            let contentEnd = end;
+            while (contentEnd > start + 1 && lines[contentEnd - 1].trim() === '') contentEnd--;
+            lines.splice(start, contentEnd - start, ...table);
+            return lines.join(eol);
+          };
+          const next = upsertTesting(body, section.split('\n'));
           if (next !== body) {
             await github.rest.pulls.update({ owner, repo, pull_number, body: next });
           }

@@ -57,10 +57,20 @@ jobs:
     steps:
       - uses: juv-dev/workflows-frontend/.github/actions/unit-test@main
 
+  code-quality:
+    name: code-quality
+    if: github.event_name == 'pull_request'
+    needs: unit-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: juv-dev/workflows-frontend/.github/actions/code-quality@main
+
   validate-tag:
     name: validate-tag
     if: github.event_name == 'pull_request'
-    needs: unit-test
+    needs: [unit-test, code-quality]
     runs-on: ubuntu-latest
     permissions:
       contents: read
