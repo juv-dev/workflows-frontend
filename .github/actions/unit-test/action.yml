@@ -110,14 +110,14 @@ runs:
             let end = lines.length;
             for (let i = 0; i < lines.length; i++) {
               const line = lines[i];
-              const open = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+              const open = /^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$/.exec(line);
               if (fence) {
                 const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
                 if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
                 continue;
               }
               if (open) {
-                fence = open[1];
+                fence = open[1] || open[2];
                 continue;
               }
               const heading = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/.exec(line);
